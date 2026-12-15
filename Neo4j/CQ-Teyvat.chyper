@@ -23,4 +23,54 @@ OPTIONAL MATCH p_ps = (c)-[:USES_POWER_SOURCE]->(:Individual)
 OPTIONAL MATCH p_ex = (c)-[:INSTANCE_OF]->(:Class)-[:IS_A*0..]->(:Class {exempt_from_vision:true})
 RETURN DISTINCT c, p_ps, p_ex;
 
+// CQ5 | Informasi Tidak Lengkap  - Karakter tanpa catatan power_source dan karakter rentan Vision Hunt Decree?
 
+// CQ5a (3 node tanpa catatan power_source):
+MATCH (c:Individual)-[:INSTANCE_OF]->(:Class)-[:IS_A*0..]->(:Class {name:'character'})
+WHERE NOT EXISTS { (c)-[:USES_POWER_SOURCE]->(:Individual) } RETURN DISTINCT c;
+// CQ5b (subgraf 21 karakter rentan Vision Hunt Decree):
+MATCH p = (c:Individual)-[:USES_POWER_SOURCE]->(:Individual {name:'vision'})
+WHERE EXISTS { (c)-[:INSTANCE_OF]->(:Class)-[:IS_A*0..]->(:Class {name:'character'}) }
+  AND NOT EXISTS { (c)-[:INSTANCE_OF]->(:Class)-[:IS_A*0..]->(:Class {exempt_from_vision:true}) }
+RETURN DISTINCT p;
+
+// CQ6 | Pathfinding Terpendek - Apa saja rute perjalanan terpendek dari inazuma menuju celestia?
+
+MATCH p = allShortestPaths(
+  (:Individual {name:'inazuma'})-[:CONNECTED_TO*..10]-(:Individual {name:'celestia'}))
+RETURN p;
+
+// CQ7 | Jalur Sosial - Rantai aliansi maksimal 3 langkah yang menghubungkan diluc (Mondstadt) dengan mavuika (Natlan)?
+
+MATCH p = (:Individual {name:'diluc'})-[:ALLIED_WITH*1..3]-(:Individual {name:'mavuika'})
+RETURN p;
+
+// CQ8 | Inferensi Multi-Kondisi - Pasangan lintas region sinergi vaporize/melt tanpa permusuhan langsung maupun konflik faksi?
+
+MATCH p = (c1:Individual)-[:WIELDS_ELEMENT]->(e1:Individual)-[rx:REACTS_WITH]-(e2:Individual)<-[:WIELDS_ELEMENT]-(c2:Individual),
+      (c1)-[:FROM_REGION]->(r1:Individual), (c2)-[:FROM_REGION]->(r2:Individual)
+WHERE r1 <> r2 AND c1.name < c2.name AND rx.reaction IN ['vaporize','melt']
+  AND NOT EXISTS { (c1)-[:OPPOSES]-(c2) }
+  AND NOT EXISTS { (c2)-[:BELONGS_TO]->(:Individual)<-[:OPPOSES]-(c1) }
+  AND NOT EXISTS { (c1)-[:BELONGS_TO]->(:Individual)<-[:OPPOSES]-(c2) }
+RETURN DISTINCT p;
+
+// CQ9 | Pengecualian Diplomatik - Anggota fatui yang beraliansi dengan karakter yang memusuhi fatui atau rekannya?
+
+MATCH p1 = (f:Individual)-[:BELONGS_TO]->(fatui:Individual {name:'fatui'}),
+      p2 = (f)-[:ALLIED_WITH]-(partner:Individual),
+      p3 = (partner)-[:OPPOSES]->(target:Individual)
+WHERE target = fatui OR (EXISTS { (target)-[:BELONGS_TO]->(fatui) } AND target <> f)
+OPTIONAL MATCH p4 = (target)-[:BELONGS_TO]->(fatui)
+RETURN DISTINCT p1, p2, p3, p4;
+
+// CQ10 | Perbedaan Output (Traversal) - Semua rute maks 4 langkah dari mondstadt ke liyue melalui CONNECTED_TO?
+
+MATCH p = (:Individual {name:'mondstadt'})-[:CONNECTED_TO*1..4]-(:Individual {name:'liyue'})
+RETURN p;
+
+// CQ11 | Perbedaan Output (DFS vs BFS) - Jalur pertama yang ditemukan dari inazuma menuju celestia?
+
+MATCH p = shortestPath(
+  (:Individual {name:'inazuma'})-[:CONNECTED_TO*..10]-(:Individual {name:'celestia'}))
+RETURN p;
