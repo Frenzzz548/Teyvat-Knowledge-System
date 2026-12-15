@@ -1,0 +1,26 @@
+// CQ1 | Fakta Langsung - Karakter mana saja yang berasal dari natlan beserta elemen yang mereka kuasai?
+
+MATCH p1 = (c:Individual)-[:FROM_REGION]->(:Individual {name:'natlan'}), p2 = (c)-[:WIELDS_ELEMENT]->(:Individual)
+RETURN p1, p2;
+
+// CQ2 | Inferensi Inheritance - Siapa saja seluruh individu kategori divine_being (termasuk subkelasnya)?
+
+MATCH p = (c:Individual)-[:INSTANCE_OF]->(:Class)-[:IS_A*0..]->(:Class {name:'divine_being'})
+RETURN p;
+
+// CQ3 | Inferensi Transitivity - Siapa saja atasan langsung maupun tidak langsung klee, tartaglia, dan yohualtecuhtin?
+
+MATCH p = (sub:Individual)-[:REPORTS_TO*1..]->(sup:Individual)
+WHERE sub.name IN ['klee','tartaglia','yohualtecuhtin']
+RETURN p;
+
+// CQ4 | Default & Exception - Karakter pengguna elemen mana saja yang tetap memakai elemen tanpa vision?
+
+MATCH (c:Individual:Character)
+WHERE EXISTS { (c)-[:WIELDS_ELEMENT]->(:Individual) }
+AND NOT EXISTS { (c)-[:USES_POWER_SOURCE]->(:Individual {name:'vision'}) }
+OPTIONAL MATCH p_ps = (c)-[:USES_POWER_SOURCE]->(:Individual)
+OPTIONAL MATCH p_ex = (c)-[:INSTANCE_OF]->(:Class)-[:IS_A*0..]->(:Class {exempt_from_vision:true})
+RETURN DISTINCT c, p_ps, p_ex;
+
+
