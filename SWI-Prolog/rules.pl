@@ -80,6 +80,7 @@ no_recorded_power_source(Char) :-
 
 vulnerable_to_vision_hunt(Char) :-
     is_a(Char, character),
+    from_region(Char, inazuma),
     uses_power_source(Char, vision),
     \+ exempt_from_vision(Char).
 
