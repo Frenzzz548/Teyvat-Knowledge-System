@@ -29,10 +29,11 @@ RETURN DISTINCT c, p_ps, p_ex;
 MATCH (c:Individual)-[:INSTANCE_OF]->(:Class)-[:IS_A*0..]->(:Class {name:'character'})
 WHERE NOT EXISTS { (c)-[:USES_POWER_SOURCE]->(:Individual) } RETURN DISTINCT c;
 // CQ5b (subgraf 21 karakter rentan Vision Hunt Decree):
-MATCH p = (c:Individual)-[:USES_POWER_SOURCE]->(:Individual {name:'vision'})
-WHERE EXISTS { (c)-[:INSTANCE_OF]->(:Class)-[:IS_A*0..]->(:Class {name:'character'}) }
-  AND NOT EXISTS { (c)-[:INSTANCE_OF]->(:Class)-[:IS_A*0..]->(:Class {exempt_from_vision:true}) }
-RETURN DISTINCT p;
+MATCH p1 = (c:Individual)-[:FROM_REGION]->(:Individual {name: 'inazuma'}),
+      p2 = (c)-[:USES_POWER_SOURCE]->(:Individual {name: 'vision'})
+WHERE EXISTS { (c)-[:INSTANCE_OF]->(:Class)-[:IS_A*0..]->(:Class {name: 'character'}) }
+  AND NOT EXISTS { (c)-[:INSTANCE_OF]->(:Class)-[:IS_A*0..]->(:Class {exempt_from_vision: true}) }
+RETURN DISTINCT p1, p2;
 
 // CQ6 | Pathfinding Terpendek - Apa saja rute perjalanan terpendek dari inazuma menuju celestia?
 
